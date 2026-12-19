@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 
 from app.auth import DbSession, get_current_user
-from app.models import Document, Matter, User
+from app.models import Document, Matter, MatterMembership, User
 from app.permissions import (
     ROLE_PERMISSIONS,
     Permission,
@@ -20,7 +20,7 @@ def private_response(response: Response) -> None:
 
 
 router = APIRouter(
-    prefix="/api", tags=["workspace"], dependencies=[Depends(private_response)]
+    tags=["workspace"], dependencies=[Depends(private_response)]
 )
 SignedInUser = Annotated[User, Depends(get_current_user)]
 
@@ -70,3 +70,22 @@ def get_document(document_id: int, db: DbSession, user: SignedInUser) -> dict:
         db, user, document_id, Permission.READ_DOCUMENTS
     )
     return document_payload(document)
+
+@router.get("/matters/{matter_id}/team")
+def list_team(matter_id: int, db: DbSession, user: SignedInUser) -> list[dict]:
+    matter, _ = require_matter_access(db, user, matter_id, Permission.VIEW_CASE)
+
+    rows = db.execute(
+        select(User.id, User.name, MatterMembership.role)
+        .join(MatterMembership, MatterMembership.user_id == User.id)
+        .where(
+            MatterMembership.matter_id == matter.id,
+            MatterMembership.firm_id == matter.firm_id,
+        )
+        .order_by(User.name, User.id)
+    )
+
+    return [
+        {"id": member_id, "name": name, "role": role}
+        for member_id, name, role in rows
+    ]

@@ -15,9 +15,9 @@ from app.database import SessionLocal
 from app.models import AuthSession, User
 
 
-router = APIRouter(prefix="/api/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["auth"])
 COOKIE_NAME = "workspace_session"
-COOKIE_PATH = "/api"
+COOKIE_PATH = "/"
 SESSION_SECONDS = 8 * 60 * 60
 
 password_hasher = PasswordHash.recommended()
