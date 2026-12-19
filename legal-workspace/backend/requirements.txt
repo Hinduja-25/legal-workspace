@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+pydantic-settings
+SQLAlchemy
+psycopg[binary]
+alembic
+pwdlib[argon2]
+cryptography

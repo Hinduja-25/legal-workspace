@@ -1,0 +1,125 @@
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    String,
+    UniqueConstraint,
+    LargeBinary,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database import Base
+
+
+class Firm(Base):
+    __tablename__ = "firms"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        UniqueConstraint("firm_id", "id", name="uq_users_firm_id_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    firm_id: Mapped[int] = mapped_column(ForeignKey("firms.id"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    email: Mapped[str] = mapped_column(String(320), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+
+
+class Client(Base):
+    __tablename__ = "clients"
+    __table_args__ = (
+        UniqueConstraint("firm_id", "id", name="uq_clients_firm_id_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    firm_id: Mapped[int] = mapped_column(ForeignKey("firms.id"))
+    name: Mapped[str] = mapped_column(String(200))
+
+
+class Matter(Base):
+    __tablename__ = "matters"
+    __table_args__ = (
+        UniqueConstraint("firm_id", "id", name="uq_matters_firm_id_id"),
+        UniqueConstraint("firm_id", "code", name="uq_matters_firm_code"),
+        ForeignKeyConstraint(
+            ["firm_id", "client_id"],
+            ["clients.firm_id", "clients.id"],
+            name="fk_matters_client_same_firm",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    firm_id: Mapped[int] = mapped_column(ForeignKey("firms.id"))
+    client_id: Mapped[int]
+    code: Mapped[str] = mapped_column(String(40))
+    name: Mapped[str] = mapped_column(String(200))
+
+
+class MatterMembership(Base):
+    __tablename__ = "matter_memberships"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["firm_id", "user_id"],
+            ["users.firm_id", "users.id"],
+            name="fk_memberships_user_same_firm",
+        ),
+        ForeignKeyConstraint(
+            ["firm_id", "matter_id"],
+            ["matters.firm_id", "matters.id"],
+            name="fk_memberships_matter_same_firm",
+        ),
+        CheckConstraint(
+            "role IN ('partner', 'editor', 'invited_reviewer')",
+            name="ck_memberships_role",
+        ),
+    )
+
+    firm_id: Mapped[int]
+    matter_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    role: Mapped[str] = mapped_column(String(24))
+
+
+class Document(Base):
+    __tablename__ = "documents"
+    __table_args__ = (
+        UniqueConstraint("matter_id", "source_key", name="uq_documents_matter_source"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    matter_id: Mapped[int] = mapped_column(ForeignKey("matters.id"))
+    source_key: Mapped[str] = mapped_column(String(80))
+    title: Mapped[str] = mapped_column(String(255))
+
+
+class SourceRevision(Base):
+    __tablename__ = "source_revisions"
+    __table_args__ = (
+        UniqueConstraint("document_id", "version", name="uq_source_revisions_version"),
+        ForeignKeyConstraint(
+            ["document_id", "replaces_version"],
+            ["source_revisions.document_id", "source_revisions.version"],
+            name="fk_source_revisions_replaces",
+        ),
+        CheckConstraint("version > 0", name="ck_source_revisions_positive_version"),
+        CheckConstraint(
+            "replaces_version IS NULL OR replaces_version < version",
+            name="ck_source_revisions_replaces_earlier",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"))
+    version: Mapped[int]
+    replaces_version: Mapped[int | None]
+    original_filename: Mapped[str] = mapped_column(String(255))
+    media_type: Mapped[str] = mapped_column(String(120))
+    sha256: Mapped[str] = mapped_column(String(64))
+    byte_size: Mapped[int]
+    ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
