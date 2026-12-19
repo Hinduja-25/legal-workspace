@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    proxyClientMaxBodySize: "12mb",
+  },
    async rewrites() {
     const fastApiUrl = process.env.FASTAPI_URL;
 

@@ -6,3 +6,6 @@ psycopg[binary]
 alembic
 pwdlib[argon2]
 cryptography
+python-multipart
+python-docx
+pypdf

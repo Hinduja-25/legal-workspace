@@ -92,12 +92,17 @@ class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
         UniqueConstraint("matter_id", "source_key", name="uq_documents_matter_source"),
+        ForeignKeyConstraint(
+            ["matter_id", "folder_id"], ["folders.matter_id", "folders.id"],
+            name="fk_documents_folder_same_matter",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     matter_id: Mapped[int] = mapped_column(ForeignKey("matters.id"))
     source_key: Mapped[str] = mapped_column(String(80))
     title: Mapped[str] = mapped_column(String(255))
+    folder_id: Mapped[int | None]
 
 
 class SourceRevision(Base):
@@ -155,3 +160,20 @@ class CaseInvitation(Base):
     role: Mapped[str] = mapped_column(String(24))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Folder(Base):
+    __tablename__ = "folders"
+    __table_args__ = (
+        UniqueConstraint("matter_id", "id", name="uq_folders_matter_id"),
+        ForeignKeyConstraint(
+            ["matter_id", "parent_id"], ["folders.matter_id", "folders.id"],
+            name="fk_folders_parent_same_matter",
+        ),
+        CheckConstraint("parent_id IS NULL OR parent_id <> id", name="ck_folders_not_self"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    matter_id: Mapped[int] = mapped_column(ForeignKey("matters.id"), index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    parent_id: Mapped[int | None]

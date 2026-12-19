@@ -4,11 +4,12 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 
 from app.auth import DbSession, get_current_user
-from app.models import Document, Matter, MatterMembership, User
+from app.models import Document, Folder, Matter, MatterMembership, User
 from app.permissions import (
     ROLE_PERMISSIONS,
     Permission,
     member_matters,
+    not_found,
     require_document_access,
     require_firm_access,
     require_matter_access,
@@ -30,7 +31,8 @@ def matter_payload(matter: Matter, role: str) -> dict:
 
 
 def document_payload(document: Document) -> dict:
-    return {"id": document.id, "matter_id": document.matter_id, "title": document.title}
+    return {"id": document.id, "matter_id": document.matter_id,
+            "title": document.title, "folder_id": document.folder_id}
 
 
 @router.get("/firms/{firm_id}/matters")
@@ -52,10 +54,17 @@ def get_matter(matter_id: int, db: DbSession, user: SignedInUser) -> dict:
 
 @router.get("/matters/{matter_id}/documents")
 def list_documents(
-    matter_id: int, db: DbSession, user: SignedInUser, q: str = ""
+    matter_id: int, db: DbSession, user: SignedInUser, q: str = "",
+    folder_id: int | None = None, root_only: bool = False
 ) -> list[dict]:
     matter, _ = require_matter_access(db, user, matter_id, Permission.READ_DOCUMENTS)
     query = select(Document).where(Document.matter_id == matter.id)
+    if folder_id is not None:
+        if db.scalar(select(Folder.id).where(Folder.id == folder_id, Folder.matter_id == matter.id)) is None:
+            raise not_found()
+        query = query.where(Document.folder_id == folder_id)
+    elif root_only:
+        query = query.where(Document.folder_id.is_(None))
     if q.strip():
         query = query.where(Document.title.icontains(q.strip(), autoescape=True))
     return [
