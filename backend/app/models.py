@@ -177,3 +177,13 @@ class Folder(Base):
     matter_id: Mapped[int] = mapped_column(ForeignKey("matters.id"), index=True)
     name: Mapped[str] = mapped_column(String(255))
     parent_id: Mapped[int | None]
+
+class EditorDraft(Base):
+    __tablename__ = "editor_drafts"
+    __table_args__ = (
+        CheckConstraint("revision > 0", name="ck_editor_drafts_positive_revision"),
+    )
+
+    source_id: Mapped[int] = mapped_column(ForeignKey("source_revisions.id"), primary_key=True)
+    revision: Mapped[int]
+    ciphertext: Mapped[bytes] = mapped_column(LargeBinary)

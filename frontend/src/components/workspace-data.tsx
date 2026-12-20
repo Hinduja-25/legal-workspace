@@ -7,7 +7,7 @@ export type Matter = { id: number; code: string; name: string; role: Role };
 export type Member = { id: number; name: string; role: Role };
 export type Folder = { id: number; name: string; parent_id: number | null };
 export type CaseFile = { id: number; title: string; folder_id: number | null };
-export type Source = { version: number; original_filename: string; byte_size: number };
+export type Source = { version: number; original_filename: string; media_type: string; byte_size: number };
 
 export const roles: Record<Role, string> = {
   partner: "Partner", editor: "Editor", invited_reviewer: "Invited reviewer",

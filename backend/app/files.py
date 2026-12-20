@@ -1,3 +1,4 @@
+import json
 from hashlib import sha256
 from html import escape
 from io import BytesIO
@@ -16,10 +17,11 @@ from sqlalchemy import select
 
 from app.auth import DbSession, require_origin
 from app.config import settings
-from app.models import Document, Folder, SourceRevision
+from app.models import Document, EditorDraft, Folder, SourceRevision
 from app.permissions import Permission, not_found, require_document_access, require_matter_access
 from app.team import lock_matter
 from app.workspace import SignedInUser, document_payload, private_response
+from app.docx_editor import export_docx, import_docx, validate_content
 
 router = APIRouter(tags=["files"], dependencies=[Depends(private_response)])
 MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -296,3 +298,88 @@ def preview(document_id: int, version: int, db: DbSession, actor: SignedInUser):
     headers = file_headers(source, "inline")
     headers.pop("Content-Disposition")
     return Response(html, media_type="text/html", headers=headers)
+
+
+def draft_cipher():
+    return Fernet(settings.document_encryption_key.get_secret_value().encode("ascii"))
+
+
+def saved_content(draft):
+    try:
+        return json.loads(draft_cipher().decrypt(draft.ciphertext))
+    except (InvalidToken, ValueError):
+        raise HTTPException(503, "Saved draft unavailable") from None
+
+
+def load_editor_content(db, actor, document_id, version):
+    source, data = read_source(db, actor, document_id, version)
+    if source.media_type != MEDIA_TYPES[".docx"]:
+        raise HTTPException(415, "Choose a DOCX source to open in the editor")
+
+    draft = db.get(EditorDraft, source.id)
+    if draft:
+        return source, draft.revision, saved_content(draft)
+    try:
+        content = import_docx(data)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+    return source, 0, content
+
+
+@router.get("/documents/{document_id}/sources/{version}/editor-content")
+def editor_content(document_id: int, version: int, db: DbSession, actor: SignedInUser):
+    source, revision, content = load_editor_content(db, actor, document_id, version)
+    matter_id = db.scalar(select(Document.matter_id).where(Document.id == document_id))
+    _, role = require_matter_access(db, actor, matter_id, Permission.VIEW_CASE)
+    return {"document_id": document_id, "source_version": version, "revision": revision,
+            "filename": source.original_filename, "editable": role in ("partner", "editor"),
+            "content": content}
+
+
+class SaveDraft(BaseModel):
+    expected_revision: int = Field(ge=0)
+    content: dict
+
+
+@router.put("/documents/{document_id}/sources/{version}/editor-content",
+            dependencies=[Depends(require_origin)])
+def save_editor_content(document_id: int, version: int, body: SaveDraft, db: DbSession, actor: SignedInUser):
+    document = require_document_access(db, actor, document_id, Permission.EDIT_DOCUMENTS)
+    editable_case(db, actor, document.matter_id)
+    source = db.scalar(select(SourceRevision).where(SourceRevision.document_id == document_id,
+                                                     SourceRevision.version == version))
+    if source is None:
+        raise not_found()
+    if source.media_type != MEDIA_TYPES[".docx"]:
+        raise HTTPException(415, "Choose a DOCX source to edit")
+    try:
+        validate_content(body.content)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    draft = db.get(EditorDraft, source.id)
+    revision = draft.revision if draft else 0
+    if draft and body.expected_revision in (revision, revision - 1) and saved_content(draft) == body.content:
+        return {"revision": revision}
+    if body.expected_revision != revision:
+        raise HTTPException(409, "Another edit was saved. Copy your changes before reloading.")
+    if draft is None:
+        draft = EditorDraft(source_id=source.id)
+        db.add(draft)
+    draft.revision = revision + 1
+    draft.ciphertext = draft_cipher().encrypt(json.dumps(body.content, ensure_ascii=False).encode("utf-8"))
+    db.commit()
+    return {"revision": revision + 1}
+
+
+@router.get("/documents/{document_id}/sources/{version}/export")
+def export_draft(document_id: int, version: int, db: DbSession, actor: SignedInUser,
+                 expected_revision: int | None = None):
+    source, revision, content = load_editor_content(db, actor, document_id, version)
+    if expected_revision is not None and revision != expected_revision:
+        raise HTTPException(409, "The saved draft changed. Reload before exporting.")
+    data = export_docx(content)
+    filename = f"{PurePosixPath(source.original_filename).stem}-draft-r{revision}.docx"
+    headers = file_headers(source, "attachment")
+    headers["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(filename, safe='')}"
+    return Response(data, media_type=source.media_type, headers=headers)

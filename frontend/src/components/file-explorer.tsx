@@ -41,7 +41,10 @@ function Sources({ file, editable }: { file: CaseFile; editable: boolean }) {
     {!sources.data && !sources.error && <p role="status">Loading versions…</p>}
     {sources.data?.length === 0 && <p>No source versions yet.</p>}
     <ul>{sources.data?.slice().reverse().map(source => <li key={source.version} className="source"><span><strong>v{source.version}</strong> {source.original_filename} <small>({Math.ceil(source.byte_size/1024)} KB)</small></span>
-      <div className="tools"><a href={`${path}/${source.version}/preview`} target="_blank" rel="noopener noreferrer"><ExternalLink/>Preview</a>
+      <div className="tools">
+        {source.media_type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" &&
+          <a href={`/editor?document=${file.id}&version=${source.version}`} target="_blank" rel="noopener noreferrer"><FileText/>Open draft</a>}
+        <a href={`${path}/${source.version}/preview`} target="_blank" rel="noopener noreferrer"><ExternalLink/>Preview</a>
       <a href={`${path}/${source.version}/download`} download><Download/>Download</a></div></li>)}</ul>
     {editable && <UploadForm path={path} done={() => setVersion(v=>v+1)} label="Upload new version"/>}</>;
 }
