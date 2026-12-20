@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Archive, ArrowRight, BriefcaseBusiness, FolderOpen, Landmark, LayoutGrid, LogOut, Users } from "lucide-react";
+import { Archive, ArrowRight, BriefcaseBusiness, FolderOpen, History, Landmark, LayoutGrid, LogOut, Users } from "lucide-react";
 import { apiFetch, ApiError, jsonRequest } from "@/lib/api";
 import { message, Notice, roles, useAction, useResource, type Matter, type User } from "@/components/workspace-data";
 import { FileExplorer } from "@/components/file-explorer";
 import { Team } from "@/components/case-team";
+import { CaseActivity } from "@/components/case-activity";
 
 function Brand() {
   return <div className="brand"><Landmark aria-hidden="true" /><span>Folio</span></div>;
@@ -50,7 +51,7 @@ function Entry({ onLogin }: { onLogin: (user: User) => void }) {
 
 function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [selected, setSelected] = useState<number | null>(null);
-  const [tab, setTab] = useState<"files" | "team">("files");
+  const [tab, setTab] = useState<"files" | "team" | "activity">("files");
   const [version, setVersion] = useState(0);
   const cases = useResource<Matter[]>(`/firms/${user.firm_id}/matters`, version);
   const matter = cases.data?.find(item => item.id === selected);
@@ -74,8 +75,11 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           <div className="card-foot"><span>{roles[item.role]}</span><ArrowRight/></div></button>)}</div>
         {cases.data.length === 0 && <p>You have no case memberships yet.</p>}</>}
       {matter && <div key={matter.id}><div className="tabs"><button aria-pressed={tab === "files"} onClick={() => setTab("files")}><FolderOpen/>Files</button>
-        <button aria-pressed={tab === "team"} onClick={() => setTab("team")}><Users/>Team</button><span>{roles[matter.role]}</span></div>
-        {tab === "files" ? <FileExplorer matter={matter}/> : <Team matter={matter} userId={user.id} refreshCases={() => setVersion(v => v+1)}/>}</div>}
+        <button aria-pressed={tab === "team"} onClick={() => setTab("team")}><Users/>Team</button>
+        <button aria-pressed={tab === "activity"} onClick={() => setTab("activity")}><History/>Activity</button><span>{roles[matter.role]}</span></div>
+        {tab === "files" && <FileExplorer matter={matter}/>}
+        {tab === "team" && <Team matter={matter} userId={user.id} refreshCases={() => setVersion(v => v+1)}/>}
+        {tab === "activity" && <CaseActivity matter={matter}/>}</div>}
     </div>
   </main></div>;
 }

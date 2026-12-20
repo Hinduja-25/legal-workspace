@@ -3,6 +3,8 @@ import { ChevronRight, Download, ExternalLink, FileText, Folder as FolderIcon, F
 import { apiFetch, jsonRequest } from "@/lib/api";
 import { Notice, useAction, useResource, type CaseFile, type Folder, type Matter, type Source } from "./workspace-data";
 
+const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
 type Target = { kind: "folder" | "file"; id: number; name: string; parent: number | null };
 type Panel = { kind: "upload" | "folder" } | { kind: "edit"; target: Target } | { kind: "sources"; file: CaseFile };
 
@@ -40,10 +42,10 @@ function Sources({ file, editable }: { file: CaseFile; editable: boolean }) {
     {sources.error && <button onClick={() => setVersion(v=>v+1)}>Retry</button>}
     {!sources.data && !sources.error && <p role="status">Loading versions…</p>}
     {sources.data?.length === 0 && <p>No source versions yet.</p>}
+    {sources.data?.some(source => source.media_type === DOCX_TYPE) &&
+      <a className="button-link" href={`/editor?document=${file.id}`} target="_blank" rel="noopener noreferrer"><FileText/>Open draft editor</a>}
     <ul>{sources.data?.slice().reverse().map(source => <li key={source.version} className="source"><span><strong>v{source.version}</strong> {source.original_filename} <small>({Math.ceil(source.byte_size/1024)} KB)</small></span>
       <div className="tools">
-        {source.media_type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" &&
-          <a href={`/editor?document=${file.id}&version=${source.version}`} target="_blank" rel="noopener noreferrer"><FileText/>Open draft</a>}
         <a href={`${path}/${source.version}/preview`} target="_blank" rel="noopener noreferrer"><ExternalLink/>Preview</a>
       <a href={`${path}/${source.version}/download`} download><Download/>Download</a></div></li>)}</ul>
     {editable && <UploadForm path={path} done={() => setVersion(v=>v+1)} label="Upload new version"/>}</>;

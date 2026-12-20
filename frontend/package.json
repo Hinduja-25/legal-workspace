@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-pdf-worker.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-pdf-worker.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -18,6 +20,7 @@
     "cn": "^0.5.2",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
+    "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.9.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",

@@ -125,20 +125,119 @@ p[role=status] { margin: .8rem 0; color: var(--quiet); }
   .case-card { min-height: 155px; }
 }
 
-.draft-workspace { padding: clamp(1rem,3vw,3rem); max-width: 1600px; margin: auto; }
-.draft-heading, .draft-label, .draft-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-.draft-heading, .draft-label { justify-content: space-between; }
-.draft-heading h1 { font-size: clamp(1.7rem,3vw,2.8rem); overflow-wrap: anywhere; }
-.draft-columns { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1rem; margin-top: 1.5rem; }
-.draft-columns section { min-width: 0; background: white; border: 1px solid var(--line); }
-.draft-label, .draft-toolbar { padding: .75rem 1rem; border-bottom: 1px solid var(--line); }
-.draft-label h2 { font-size: 1.4rem; }
-.draft-label span, .draft-label a, .draft-note { color: var(--quiet); font-size: .84rem; }
-.draft-label a { text-decoration: underline; }
-.draft-columns iframe { width: 100%; height: 70vh; border: 0; }
-.draft-toolbar { gap: .35rem; }
-.draft-toolbar button { font-size: .84rem; padding: .3rem .55rem; }
-.draft-body { min-height: 42vh; max-height: 70vh; overflow: auto; overflow-wrap: anywhere; padding: 1.4rem; font: 1rem/1.7 Georgia, "Nirmala UI", serif; }
+/* Three-panel editor: sources | draft | comments, review table, history */
+textarea { font: inherit; font-weight: 400; background: #fff; color: var(--ink); border: 1px solid #aab6af; border-radius: 4px; padding: .55rem .7rem; resize: vertical; }
+.button-link { display: inline-flex; align-items: center; gap: .5rem; margin: .4rem 0 .8rem; padding: .5rem .85rem; border-radius: 5px; background: var(--pine); color: #fff; font-weight: 550; }
+.badge { display: inline-block; padding: .08rem .5rem; border-radius: 999px; font-size: .74rem; font-weight: 650; line-height: 1.5; white-space: nowrap; border: 1px solid; }
+.badge.ok { color: #1f5a3c; background: #e5f3ea; border-color: #a8cfb6; }
+.badge.info { color: #2c4a6b; background: #e8eff8; border-color: #b4c6dd; }
+.badge.warn { color: #77500b; background: #fdf3dc; border-color: #e3c27b; }
+.badge.danger { color: #85281c; background: #fde9e4; border-color: #e0a497; }
+.editor-shell { min-height: 100svh; display: flex; flex-direction: column; }
+.editor-top { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .7rem 1.2rem; background: var(--deep); color: #f4f1e6; }
+.editor-top .back-link { display: inline-flex; align-items: center; gap: .35rem; color: #f4f1e6; font-size: .88rem; }
+.editor-title { flex: 1 1 260px; min-width: 0; }
+.editor-title .eyebrow { color: var(--brass); }
+.editor-title h1 { font-size: 1.45rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.branch-chip, .revision-chip { padding: .15rem .55rem; border: 1px solid #6f8d81; border-radius: 4px; font: .8rem/1.4 Consolas, monospace; }
+.save-status { padding: .2rem .65rem; border-radius: 999px; font-size: .82rem; font-weight: 650; background: #e5f3ea; color: #1f5a3c; }
+.save-status:is(.unsaved,.saving) { background: #fdf3dc; color: #77500b; }
+.save-status:is(.offline,.failed,.conflict,.access_lost) { background: #fde9e4; color: #85281c; }
+.export-link { display: inline-flex; align-items: center; gap: .35rem; color: #f4f1e6; font-size: .88rem; text-decoration: underline; }
+.export-link.disabled { opacity: .5; pointer-events: none; }
+.banner { display: grid; gap: .35rem; padding: .75rem 1.2rem; border-bottom: 1px solid; }
+.banner.danger { background: #fde9e4; color: #85281c; border-color: #e0a497; }
+.banner.warn { background: #fdf3dc; color: #5f4009; border-color: #e3c27b; }
+.banner .tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+.editor-shell > .notice { margin: 0; }
+.editor-grid { flex: 1; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr) minmax(300px,.85fr); gap: .8rem; padding: .8rem; align-items: start; }
+.editor-grid > * { min-width: 0; background: #fff; border: 1px solid var(--line); height: calc(100svh - 6.5rem); display: flex; flex-direction: column; }
+.pane-head { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .8rem; padding: .7rem .9rem; border-bottom: 1px solid var(--line); }
+.pane-head h2 { font-size: 1.3rem; margin-right: auto; }
+.pane-head label { font-size: .75rem; }
+.pane-head select { padding: .3rem .45rem; max-width: 14rem; }
+.source-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .5rem .9rem; border-bottom: 1px solid var(--line); font-size: .84rem; }
+.source-meta a { display: inline-flex; align-items: center; gap: .3rem; text-decoration: underline; }
+.source-meta button { font-size: .8rem; padding: .25rem .55rem; }
+.source-missing { margin: 1rem; padding: .7rem .9rem; border-left: 3px solid #903d2e; background: #fff1eb; color: #802f24; font-weight: 600; }
+.cited-callout { margin: .6rem .9rem 0; padding: .55rem .8rem; border-left: 3px solid var(--brass); background: #fbf6ea; font: .92rem/1.5 Georgia, serif; }
+.cited-callout small { display: block; font: 600 .72rem "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .08em; }
+.source-body { flex: 1; overflow: auto; min-height: 0; }
+.passages { padding: 1rem 1.2rem; font: .95rem/1.65 Georgia, "Nirmala UI", serif; }
+.passages h4 { margin: 1em 0 .3em; font-weight: 700; }
+.passages p { margin: .45em 0; }
+.passages .list-passage { padding-left: 1.2rem; text-indent: -.8rem; }
+.passages .list-passage::before { content: "• "; }
+.passages .cited { background: #fbf6ea; outline: 1px solid #e3c27b; }
+.passages mark, .comment-mark { background: #f6dd96; }
+.pdf-viewer { display: flex; flex-direction: column; height: 100%; }
+.pdf-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .4rem .7rem; border-bottom: 1px solid var(--line); font-size: .84rem; }
+.pdf-controls .icon-button { padding: .25rem; }
+.pdf-scroll { flex: 1; overflow: auto; background: #e9ebe6; padding: .8rem; }
+.pdf-page { position: relative; margin: auto; width: max-content; box-shadow: 0 1px 6px #0002; background: #fff; }
+.pdf-page canvas { display: block; }
+/* Minimal PDF.js text layer (selectable, invisible text over the canvas). */
+.textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; opacity: 1; transform-origin: 0 0; z-index: 0; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.textLayer .markedContent { display: contents; }
+.textLayer ::selection { background: rgb(0 0 255 / .25); }
+.textLayer .pdf-hit { background: rgb(240 190 60 / .45); border-radius: 2px; }
+.draft-pane .ProseMirror { flex: 1; min-height: 0; }
+.draft-pane > div:has(> .draft-body) { flex: 1; min-height: 0; overflow: auto; }
+.draft-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; padding: .5rem .7rem; border-bottom: 1px solid var(--line); }
+.draft-toolbar button { font-size: .84rem; padding: .3rem .45rem; }
+.draft-toolbar .comment-button { margin-left: auto; }
+.draft-body { min-height: 100%; overflow-wrap: anywhere; padding: 1.4rem; font: 1rem/1.7 Georgia, "Nirmala UI", serif; outline: none; }
+.draft-body .comment-block { box-shadow: inset 3px 0 0 #e3c27b; padding-left: .5rem; }
+.draft-body .comment-mark.active, .draft-body .comment-block.active { background: #f0c75a; }
+.draft-body .comment-block.active { box-shadow: inset 3px 0 0 #b6841c; }
+.side-pane .tabs { display: flex; margin: 0; padding: 0 .5rem; flex-wrap: wrap; }
+.side-pane .tabs button { font-size: .86rem; padding: .6rem .6rem; }
+.side-pane > :not(.tabs) { flex: 1; overflow: auto; min-height: 0; padding: .8rem; }
+.comments { display: grid; align-content: start; gap: .7rem; }
+.comment { display: grid; gap: .4rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 6px; background: #fffefa; font-size: .9rem; }
+.comment.active { border-color: #b6841c; box-shadow: 0 0 0 2px #f6dd96; }
+.comment.resolved { opacity: .75; }
+.comment blockquote { margin: 0; padding-left: .55rem; border-left: 3px solid #e3c27b; font: italic .88rem/1.45 Georgia, "Nirmala UI", serif; color: var(--quiet); overflow-wrap: anywhere; }
+.comment .comment-jump { display: grid; justify-items: start; gap: .35rem; padding: 0; border: 0; background: transparent; text-align: left; font-weight: 400; }
+.comment-head { display: flex; align-items: center; justify-content: space-between; }
+.comment .tools { display: flex; gap: .4rem; }
+.comment .tools button { font-size: .8rem; padding: .25rem .55rem; }
+.comment .hint { color: #77500b; }
+.new-comment { border-color: var(--pine); }
+.review-table { display: grid; align-content: start; gap: .8rem; }
+.review-docs { display: grid; gap: .3rem; border: 1px solid var(--line); padding: .55rem .75rem; border-radius: 6px; }
+.review-docs legend { font-size: .78rem; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; padding: 0 .3rem; }
+.check { display: flex; align-items: center; gap: .45rem; font-weight: 400; }
+.finding { border: 1px solid var(--line); border-radius: 6px; background: #fffefa; }
+.finding header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .55rem .75rem; border-bottom: 1px solid var(--line); }
+.finding h3 { font-size: 1.1rem; }
+.finding ul { display: grid; }
+.finding li { display: grid; gap: .25rem; padding: .55rem .75rem; border-bottom: 1px dashed var(--line); font-size: .88rem; }
+.finding li.older { background: #f6f6f2; }
+.entry-source { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.entry-value { font-weight: 650; }
+.entry-value:is(.outcome-stated_unknown,.outcome-not_found,.outcome-unavailable) { color: #77500b; }
+.entry-value.outcome-ambiguous { color: #85281c; }
+.cite { display: flex; align-items: flex-start; gap: .35rem; text-align: left; font-size: .82rem; font-weight: 400; text-decoration: none; }
+.cite:hover { text-decoration: underline; background: transparent; }
+.correction { display: grid; gap: .3rem; padding: .6rem .75rem; background: #e8eff8; font-size: .86rem; }
+.finding > .text-button { margin: .3rem .75rem; font-size: .84rem; }
+.correction-form { display: grid; gap: .45rem; padding: .6rem .75rem; }
+.correction-form button { justify-self: start; }
+.history ol { display: grid; gap: .5rem; }
+.history li { display: grid; gap: .2rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 6px; font-size: .88rem; }
+.history li.current { border-color: var(--pine); }
+.history li > div { display: flex; align-items: center; gap: .45rem; }
+.history a { display: inline-flex; align-items: center; gap: .3rem; justify-self: start; text-decoration: underline; font-size: .84rem; }
+.activity .rows li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .15rem 1rem; }
+.activity .rows small { grid-column: 1; }
+.activity .rows time { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-size: .82rem; color: var(--quiet); }
+@media (max-width: 1100px) {
+  .editor-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .editor-grid > .side-pane { grid-column: 1 / -1; }
+}
 .draft-body p { margin: .6em 0; }
 .draft-body h1 { font: bold 1.85rem/1.25 Georgia, "Nirmala UI", serif; }
 .draft-body h2 { font-size: 1.55rem; } .draft-body h3 { font-size: 1.25rem; }
@@ -148,6 +247,7 @@ p[role=status] { margin: .8rem 0; color: var(--quiet); }
 .draft-body strong { font-weight: 700; } .draft-body em { font-style: italic; }
 .draft-note { margin-top: .8rem; }
 @media (max-width: 760px) {
-  .draft-columns { grid-template-columns: minmax(0,1fr); }
-  .draft-columns iframe { height: 28vh; }
+  .editor-grid { grid-template-columns: minmax(0,1fr); }
+  .editor-grid > * { height: auto; max-height: 85svh; }
+  .editor-grid > .side-pane { grid-column: auto; }
 }
