@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.audit import log_activity
 from app.auth import DbSession, hash_token, password_hasher, require_origin
 from app.models import CaseInvitation, Matter, MatterMembership, User
 from app.permissions import ROLE_PERMISSIONS, Permission, not_found, require_matter_access
@@ -109,6 +110,8 @@ def invite(matter_id: int, body: InviteBody, db: DbSession, actor: SignedInUser)
             expires_at=expires_at,
         )
     )
+    log_activity(db, actor_id=actor.id, action="invitation.created", matter_id=matter.id,
+                 details={"role": body.role})
     db.commit()
     return {"token": token, "expires_at": expires_at}
 
@@ -180,6 +183,8 @@ def accept_invite(body: AcceptInviteBody, db: DbSession):
             )
         )
         invitation.used_at = datetime.now(timezone.utc)
+        log_activity(db, actor_id=user.id, action="invitation.accepted", matter_id=matter_id,
+                     details={"role": invitation.role})
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -202,7 +207,10 @@ def change_role(
 
     if body.role != "partner":
         protect_last_partner(db, member)
+    previous_role = member.role
     member.role = body.role
+    log_activity(db, actor_id=actor.id, action="member.role_changed", matter_id=matter_id,
+                 details={"user_id": user_id, "from": previous_role, "to": body.role})
     db.commit()
     return {"user_id": user_id, "role": body.role}
 
@@ -218,5 +226,7 @@ def remove_member(matter_id: int, user_id: int, db: DbSession, actor: SignedInUs
     account = db.get(User, user_id)
     delete_unused_invites(db, matter_id, account.email)
     db.delete(member)
+    log_activity(db, actor_id=actor.id, action="member.removed", matter_id=matter_id,
+                 details={"user_id": user_id})
     db.commit()
     return {"user_id": user_id, "status": "removed"}

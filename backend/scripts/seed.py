@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 from getpass import getpass
 from pathlib import Path
 
@@ -9,14 +10,18 @@ from sqlalchemy import select
 from app.database import SessionLocal
 from app.models import Client, Firm, Matter, MatterMembership, User
 
+# Local demo accounts only. Documented in the README; never a real credential.
+DEFAULT_DEMO_PASSWORD = "LegalDemo#2026"
+
 
 def seed_database(seed_path: Path, demo_password: str) -> None:
     data = json.loads(seed_path.read_text(encoding="utf-8"))
-    hasher = PasswordHash.recommended()
+    # One hash for the shared demo password keeps resets fast.
+    password_hash = PasswordHash.recommended().hash(demo_password)
 
     with SessionLocal.begin() as session:
         if session.scalar(select(Firm.id).limit(1)) is not None:
-            raise SystemExit("Firms already exist. Use a fresh migrated demo database.")
+            raise SystemExit("Firms already exist. Use `python -m scripts.reset --yes` to start again.")
 
         firms = {
             row["id"]: Firm(name=row["name"])
@@ -37,7 +42,7 @@ def seed_database(seed_path: Path, demo_password: str) -> None:
                 name=row["name"],
                 email=row["email"].strip().lower(),
                 firm_id=firms[row["firm_id"]].id,
-                password_hash=hasher.hash(demo_password),
+                password_hash=password_hash,
             )
             for row in data["users"]
         }
@@ -81,9 +86,12 @@ def seed_database(seed_path: Path, demo_password: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Load the local workspace fixtures.")
     parser.add_argument("seed_file", type=Path)
+    parser.add_argument("--password", help="Password for the five demo accounts (or set DEMO_PASSWORD).")
     args = parser.parse_args()
 
-    password = getpass("Password for the five local demo accounts: ")
+    password = args.password or os.environ.get("DEMO_PASSWORD") or getpass(
+        "Password for the five local demo accounts: "
+    )
     if not password.strip():
         parser.error("Enter a password.")
 

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, SecretStr
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.audit import log_activity
 from app.config import settings
 from app.database import SessionLocal
 from app.models import AuthSession, User
@@ -98,6 +99,7 @@ def login(body: LoginBody, request: Request, response: Response, db: DbSession) 
             expires_at=datetime.now(timezone.utc) + timedelta(seconds=SESSION_SECONDS),
         )
     )
+    log_activity(db, actor_id=user.id, action="auth.login")
     db.commit()
 
     response.set_cookie(

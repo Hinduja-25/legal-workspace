@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.config import settings
 from app.database import SessionLocal
 from app.models import Document, Firm, Matter, SourceRevision
+from app.revisions import create_main_branch
 
 
 MEDIA_TYPES = {
@@ -102,6 +103,15 @@ def import_sources(
                 )
             )
             inserted += 1
+
+        # Every imported Word document gets an editable `main` draft (revision r1).
+        session.flush()
+        for document in session.scalars(select(Document).order_by(Document.id)):
+            try:
+                with session.begin_nested():
+                    create_main_branch(session, document, author_id=None)
+            except ValueError as exc:
+                print(f"{document.title}: preview only ({exc})")
 
     return inserted, skipped
 

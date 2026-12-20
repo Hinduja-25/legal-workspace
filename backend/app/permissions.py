@@ -18,6 +18,7 @@ class Permission(StrEnum):
     APPROVE = "approve"
     MERGE = "merge"
     MANAGE_TEAM = "manage_team"
+    CORRECT_FINDINGS = "correct_findings"
 
 
 REVIEWER_PERMISSIONS = {
@@ -30,6 +31,7 @@ EDITOR_PERMISSIONS = REVIEWER_PERMISSIONS | {
     Permission.EDIT_DOCUMENTS,
     Permission.CREATE_BRANCH,
     Permission.REQUEST_REVIEW,
+    Permission.CORRECT_FINDINGS,
 }
 ROLE_PERMISSIONS = {
     "invited_reviewer": REVIEWER_PERMISSIONS,
@@ -94,9 +96,10 @@ def require_matter_access(
     return matter, role
 
 
-def require_document_access(
+def require_document_role(
     db: Session, user: User, document_id: int, permission: Permission
-) -> Document:
+) -> tuple[Document, str]:
+    """Firm + case membership + role check for one document. Returns the user's case role."""
     row = db.execute(
         member_matters(user)
         .join(Document, Document.matter_id == Matter.id)
@@ -107,4 +110,14 @@ def require_document_access(
         raise not_found()
     _, role, document = row
     require_role_permission(role, permission)
-    return document
+    return document, role
+
+
+def require_document_access(
+    db: Session, user: User, document_id: int, permission: Permission
+) -> Document:
+    return require_document_role(db, user, document_id, permission)[0]
+
+
+def has_permission(role: str, permission: Permission) -> bool:
+    return permission in ROLE_PERMISSIONS.get(role, set())
